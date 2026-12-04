@@ -181,7 +181,7 @@ bool App::writeOutput(const fs::path& filename) const {
 		return false;
 	}
 
-	file.write("neng", 4);
+	file.write("nmdl", 4);
 	file.write(reinterpret_cast<const char *>(&num_vertices), 4);
 	file.write(reinterpret_cast<const char *>(&num_frames), 4);
 	file.write(reinterpret_cast<const char *>(&texture_size), 4);
