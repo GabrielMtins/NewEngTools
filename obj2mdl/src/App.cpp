@@ -5,8 +5,6 @@
 #include <filesystem>
 #include <algorithm>
 
-#include <cassert>
-
 void App::run(int argc, char **argv) {
 	if(argc != 3) {
 		std::cerr << argv[0] << ": The program must have two arguments: input file/folder and output file.\n";
@@ -87,7 +85,9 @@ bool App::loadTexture(const fs::path& filename) {
 }
 
 void App::addObjVertices(const fs::path& filename) {
-	assert(loadObj(filename));
+	if(!loadObj(filename)) {
+		return;
+	}
 
 	if(texture_data.empty() && !reader.GetMaterials().empty()) {
 		fs::path name = filename.parent_path() / reader.GetMaterials().front().diffuse_texname;
@@ -104,7 +104,9 @@ void App::addObjVertices(const fs::path& filename) {
 		num_vertices = added_vertices;
 	}
 
-	assert(num_vertices == added_vertices && "New object loaded has a different number of vertices than expected.");
+	if(num_vertices != added_vertices) {
+		std::cerr << "New object has a diffent number of vertices than expected.\n";
+	}
 
 	num_frames++;
 }
