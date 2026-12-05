@@ -170,6 +170,9 @@ size_t App::addVertices(void) {
 							);
 				}
 
+				/* Invert y axis */
+				vertex.uv[1] = 1.0f - vertex.uv[1];
+
 				added_vertices++;
 			}
 
