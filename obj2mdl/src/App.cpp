@@ -122,6 +122,10 @@ bool App::loadObj(const fs::path& filename) {
 		return false;
 	}
 
+	if(reader.GetMaterials().size() > 1) {
+		std::cout << "Warning: the object must have only one material.\n";
+	}
+
 	if(!reader.Warning().empty()) {
 		std::cout << reader.Warning();
 	}
