@@ -7,26 +7,50 @@
 #include <vector>
 #include <filesystem>
 
+class StringRead {
+	public:
+		void setString(const std::string& data);
+		bool readCharacter(char ch, bool consume = true);
+		std::string readString(void);
+		std::string readQuotedString(void);
+		std::optional<float> readNumber(void);
+		size_t getLine(void);
+
+	private:
+		std::string_view view;
+		std::string data;
+		size_t current_line;
+
+		void jumpWhitespace(void);
+		char getChar(size_t pos = 0) const;
+		void consumeChar(size_t num = 1);
+};
+
 class Parser {
 	public:
 		bool load(std::filesystem::path path);
-		Map parse(void) const;
+		const Map& parse(void);
 		
 	private:
 		std::vector<std::string> lines;
+		StringRead raw;
+		Map map;
 
-		void cleanComments(void);
-		void removeEmptyLines(void);
+		static std::string cleanComment(const std::string& str);
 
 		static bool checkEmptyLine(const std::string& str);
 
-		void readEntity(Map& map, size_t& i) const;
-		void readMembers(Entity& entity, size_t& i) const;
-		void readBrushes(Map& map, Entity& entity, size_t& i) const;
+		bool readEntity(void);
+		void readMembers(void);
+		void readBrushes(void);
 
-		std::optional<Entity::Member> readMember(size_t& i) const;
-		std::optional<Brush> readBrush(Map& map, size_t& i) const;
-		std::optional<Brush::Face> readFace(Map& map, size_t& i) const;
+		std::optional<Entity::Member> readMember(void);
+		std::optional<Brush> readBrush(void);
+		std::optional<Brush::Face> readFace(void);
+		glm::vec3 readPoint(void);
+		glm::vec4 readAxis(void);
+
+		void fail(const std::string& message);
 };
 
 #endif

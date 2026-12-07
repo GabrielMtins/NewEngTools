@@ -49,7 +49,7 @@ struct Entity {
 	std::vector<Member> members;
 	std::vector<Brush> brushes;
 
-	size_t model_offset = 0;
+	size_t model_index = 0;
 
 	std::string_view getClassname(void) const;
 };

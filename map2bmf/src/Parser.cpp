@@ -5,7 +5,129 @@
 #include <fstream>
 #include <cctype>
 
-#include <cassert>
+void StringRead::setString(const std::string& data) {
+	this->data = data;
+	view = this->data;
+
+	current_line = 1;
+}
+
+bool StringRead::readCharacter(char ch, bool consume) {
+	jumpWhitespace();
+
+	if(getChar() != ch) {
+		return false;
+	}
+
+	if(consume) {
+		consumeChar();
+	}
+
+	return true;
+}
+
+std::string StringRead::readString(void) {
+	jumpWhitespace();
+
+	std::string ret;
+
+	while(!isspace(getChar())) {
+		ret += getChar();
+		consumeChar();
+	}
+
+	return ret;
+}
+
+std::string StringRead::readQuotedString(void) {
+	jumpWhitespace();
+
+	if(getChar() != '"') {
+		return {};
+	}
+
+	consumeChar();
+
+	std::string ret;
+
+	while(!view.empty() && getChar() != '"') {
+		switch(getChar()) {
+			case '\\':
+				if(getChar(1) == '"' || getChar(1) == '\\') {
+					ret += getChar();
+					consumeChar();
+					ret += getChar();
+					consumeChar();
+				} else {
+					return {};
+				}
+				break;
+
+			default:
+				ret += getChar();
+				consumeChar();
+				break;
+		}
+	}
+
+	if(getChar() != '"') {
+		return {};
+	}
+
+	consumeChar();
+
+	return ret;
+}
+
+std::optional<float> StringRead::readNumber(void) {
+	jumpWhitespace();
+
+	std::string ret;
+
+	while(!isspace(getChar())) {
+		ret += getChar();
+		consumeChar();
+	}
+
+	char *ptr;
+
+	float num = strtof(ret.c_str(), &ptr);
+
+	if(*ptr != '\0') return {};
+
+	return num;
+}
+
+size_t StringRead::getLine(void) {
+	return current_line;
+}
+
+void StringRead::jumpWhitespace(void) {
+	while(isspace(getChar())) {
+		consumeChar();
+	}
+}
+
+char StringRead::getChar(size_t pos) const {
+	if(pos >= view.size()) {
+		return '\0';
+	}
+
+	return view[pos];
+}
+
+void StringRead::consumeChar(size_t num) {
+	if(view.empty()) return;
+	if(num >= view.size()) num = view.size();
+
+	for(size_t i = 0; i < num; i++) {
+		if(view[i] == '\n') {
+			current_line++;
+		}
+	}
+
+	view = view.substr(num);
+}
 
 bool Parser::load(std::filesystem::path path) {
 	std::ifstream file(path);
@@ -14,58 +136,37 @@ bool Parser::load(std::filesystem::path path) {
 		return false;
 	}
 
-	lines.clear();
-
 	std::string line;
+	std::string raw_map_data;
 
 	while(std::getline(file, line)) {
-		lines.push_back(line);
+		line = cleanComment(line);
+
+		if(!line.empty()) {
+			raw_map_data += line + '\n';
+			lines.push_back(line);
+		}
 	}
 
-	cleanComments();
-	removeEmptyLines();
-
-	/*
-	for(auto& str : lines) {
-		std::cout << str << '\n';
-	}
-	*/
+	raw.setString(raw_map_data);
 
 	return true;
 }
 
-Map Parser::parse(void) const {
-	Map map;
-	size_t i = 0;
+const Map& Parser::parse(void) {
+	map = Map();
 
-	while(i < lines.size()) {
-		readEntity(map, i);
-	}
+	while(readEntity());
 
 	return map;
 }
 
-void Parser::cleanComments(void) {
-	for(auto& str : lines) {
-		size_t pos = str.find("//");
+std::string Parser::cleanComment(const std::string& str) {
+	size_t pos = str.find("//");
 
-		if(pos == std::string::npos) {
-			continue;
-		}
+	if(pos == std::string::npos) return str;
 
-		str = str.substr(0, pos);
-	}
-}
-
-void Parser::removeEmptyLines(void) {
-	lines.erase(
-			std::remove_if(
-				lines.begin(),
-				lines.end(),
-				checkEmptyLine
-				),
-			lines.end()
-			);
+	return str.substr(0, pos);
 }
 
 bool Parser::checkEmptyLine(const std::string& str) {
@@ -82,113 +183,185 @@ bool Parser::checkEmptyLine(const std::string& str) {
 	return true;
 }
 
-void Parser::readEntity(Map& map, size_t& i) const {
+bool Parser::readEntity(void) {
+	if(!raw.readCharacter('{')) {
+		return false;
+	}
+
 	map.entities.emplace_back();
-	Entity& entity = map.entities.back();
+	readMembers();
+	readBrushes();
 
-	assert(lines[i] == "{");
-	i++;
+	if(!raw.readCharacter('}')) {
+		fail("Expected }");
+	}
 
-	readMembers(entity, i);
-	readBrushes(map, entity, i);
-
-	assert(lines[i] == "}");
-	i++;
+	return true;
 }
 
-void Parser::readMembers(Entity& entity, size_t& i) const {
+void Parser::readMembers(void) {
+	Entity& current = map.entities.back();
+
 	while(true) {
-		auto member = readMember(i);
+		auto member = readMember();
 
-		if(!member) {
-			break;
-		}
+		if(!member) break;
 
-		entity.members.push_back(*member);
-		i++;
+		current.members.push_back(*member);
 	}
 }
 
-void Parser::readBrushes(Map& map, Entity& entity, size_t& i) const {
+void Parser::readBrushes(void) {
+	Entity& current = map.entities.back();
+
 	while(true) {
-		auto brush = readBrush(map, i);
+		auto brush = readBrush();
 
-		if(!brush) {
-			break;
-		}
+		if(!brush) break;
 
-		entity.brushes.push_back(*brush);
+		current.brushes.push_back(*brush);
 	}
 }
 
-std::optional<Entity::Member> Parser::readMember(size_t& i) const {
-	if(lines[i].front() != '"') return {};
-
-	Entity::Member member;
-	std::string_view line = lines[i];
-
-	line = line.substr(line.find("\""));
-
-	member.first = std::string(line.substr(0, line.find("\"")));
-
-	line = line.substr(line.find("\""));
-
-	member.second = std::string(line.substr(0, line.find("\"")));
-
-	return member;
-}
-
-std::optional<Brush> Parser::readBrush(Map& map, size_t& i) const {
-	if(lines[i] != "{") return {};
-	i++;
+std::optional<Brush> Parser::readBrush(void) {
+	if(!raw.readCharacter('{')) return {};
 
 	Brush brush;
 
-	while(1) {
-		auto face = readFace(map, i);
+	while(true) {
+		auto face = readFace();
 
 		if(!face) break;
 
 		brush.faces.push_back(*face);
-		i++;
 	}
 
-	assert(lines[i] == "}");
-	i++;
+	if(!raw.readCharacter('}')) {
+		fail("Expected }");
+	}
 
 	return brush;
 }
 
-#define vec3_scanf_args(point) &point.x, &point.y, &point.z
+std::optional<Entity::Member> Parser::readMember(void) {
+	if(!raw.readCharacter('"', false)) {
+		return {};
+	}
 
-std::optional<Brush::Face> Parser::readFace(Map& map, size_t& i) const {
-	if(lines[i].front() != '(') return {};
+	Entity::Member member;
 
+	member.first = raw.readQuotedString();
+
+	if(member.first.empty()) {
+		fail("Failed reading string key from entity.");
+	}
+	
+	member.second = raw.readQuotedString();
+
+	if(member.second.empty()) {
+		fail("Failed reading string value from entity.");
+	}
+
+	return member;
+}
+
+std::optional<Brush::Face> Parser::readFace(void) {
+	if(!raw.readCharacter('(', false)) return {};
+	
 	Brush::Face face;
-	float rotation;
 	glm::vec3 p1, p2, p3;
-	char texture[256];
+	glm::vec4 u_axis, v_axis;
+	glm::vec2 uv_scale;
+	std::string texture_name;
 
-	sscanf(
-			lines[i].c_str(),
-			"( %f %f %f ) ( %f %f %f ) ( %f %f %f ) %s [ %f %f %f %f ] [ %f %f %f %f ] %f %f %f",
-			vec3_scanf_args(p1),
-			vec3_scanf_args(p2),
-			vec3_scanf_args(p3),
-			texture,
-			vec3_scanf_args(face.u_axis),
-			&face.uv_offset.x,
-			vec3_scanf_args(face.v_axis),
-			&face.uv_offset.y,
-			&rotation,
-			&face.uv_scale.x,
-			&face.uv_scale.y
-			);
+	p1 = readPoint();
+	p2 = readPoint();
+	p3 = readPoint();
+	texture_name = raw.readString();
+
+	if(texture_name.empty()) {
+		fail("Texture name is empty.");
+	}
+
+	u_axis = readAxis();
+	v_axis = readAxis();
+
+	if(!raw.readNumber()) {
+		fail("Expected rotation number.");
+	}
+
+	for(int i = 0; i < 2; i++) {
+		auto f = raw.readNumber();
+
+		if(!f) {
+			fail("Expected uv scale number.");
+		}
+
+		uv_scale[i] = *f;
+	}
 
 	glm::vec3 normal = glm::normalize(glm::cross(p3 - p1, p2 - p1));
-
 	face.plane = glm::vec4(normal, glm::dot(normal, p1));
-	face.texture = map.getTextureId(texture);
+	face.uv_scale = uv_scale;
+	face.u_axis = u_axis;
+	face.v_axis = v_axis;
+	face.uv_offset = glm::vec2(u_axis.w, v_axis.w);
+	face.texture = map.getTextureId(texture_name);
 
 	return face;
+}
+
+glm::vec3 Parser::readPoint(void) {
+	if(!raw.readCharacter('(')) {
+		fail("Expected (");
+	}
+
+	glm::vec3 point;
+
+	for(int i = 0; i < 3; i++) {
+		auto f = raw.readNumber();
+
+		if(!f) {
+			fail("Failed to read point.");
+		}
+
+		point[i] = *f;
+	}
+
+	if(!raw.readCharacter(')')) {
+		fail("Expected )");
+	}
+
+	return point;
+}
+
+glm::vec4 Parser::readAxis(void) {
+	if(!raw.readCharacter('[')) {
+		fail("Expected [");
+	}
+
+	glm::vec4 point;
+
+	for(int i = 0; i < 4; i++) {
+		auto f = raw.readNumber();
+
+		if(!f) {
+			fail("Failed to read point.");
+		}
+
+		point[i] = *f;
+	}
+
+	if(!raw.readCharacter(']')) {
+		fail("Expected ]");
+	}
+
+	return point;
+}
+
+void Parser::fail(const std::string& message) {
+	std::cerr << "Error: " << message << '\n';
+	std::cerr << "Line: " << lines[raw.getLine()] << '\n';
+
+	exit(1);
 }

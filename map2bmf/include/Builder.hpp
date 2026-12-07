@@ -12,7 +12,22 @@ class Builder {
 		bool load(std::filesystem::path path);
 		void build(void);
 
+		bool exportMap(std::filesystem::path path);
+
 	private:
+		struct BMFheader {
+			char magic[4] = {'n', 'b', 'm', 'f'};
+			uint32_t num_models = 0;
+			uint32_t num_vertices = 0;
+			uint32_t num_indices = 0;
+			uint32_t num_textures = 0;
+			uint32_t lightmap_size = 0;
+			uint32_t entity_str_len = 0;
+		};
+
+		std::vector<uint32_t> model_indices;
+
+		std::string buildEntityExportString(void) const;
 		void buildEntityModel(const Entity& entity);
 		void buildBrush(const Brush& brush);
 		void buildBrushFace(const Brush& brush, size_t face_index);
