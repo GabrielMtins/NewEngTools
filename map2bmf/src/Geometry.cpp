@@ -145,7 +145,7 @@ WorldVertex Brush::fromVec3ToWorldVertex(size_t face_index, const glm::vec3& poi
 		glm::vec2(
 				glm::dot(face.u_axis, point),
 				glm::dot(face.v_axis, point)
-				) * face.uv_scale + face.uv_offset;
+				) / face.uv_scale + face.uv_offset;
 	vertex.texture = face.texture;
 
 	return vertex;
@@ -266,7 +266,7 @@ std::optional<float> Map::getIntersection(const glm::vec3& pos, const glm::vec3&
 
 // TODO
 void Map::buildLights(void) {
-	lights.push_back({glm::vec3(64.0f, 32.0f, -96.0f), glm::vec3(1.0f, 0.0f, 0.0f), 256.0f});
+	lights.push_back({glm::vec3(64.0f, 64.0f, -96.0f), glm::vec3(1.0f, 0.0f, 0.0f), 256.0f});
 	/*
 	for(const auto& entity : entities) {
 		if(entity.getClassname() != "light") {

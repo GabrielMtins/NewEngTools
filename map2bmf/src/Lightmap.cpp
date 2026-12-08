@@ -68,8 +68,9 @@ std::vector<char> Lightmap::saveAsPNG(void) {
 
 void Lightmap::transformTriangleCoords(Triangle& triangle) {
 	for(auto& p : triangle) {
+		//p.lightmap_uv.y = 1.0f - p.lightmap_uv.y;
 		p.lightmap_uv *= glm::vec2(width, height);
-		p.lightmap_uv = glm::floor(p.lightmap_uv);
+		//p.lightmap_uv = glm::floor(p.lightmap_uv);
 	}
 }
 
@@ -92,8 +93,8 @@ void Lightmap::renderTriangle(const Map& map, Triangle triangle) {
 			std::swap(left, right);
 		}
 
-		left.lightmap_uv = glm::floor(left.lightmap_uv);
-		right.lightmap_uv = glm::ceil(right.lightmap_uv);
+		left.lightmap_uv = glm::floor(left.lightmap_uv) - glm::vec2(1.0f, 0.0f);
+		right.lightmap_uv = glm::floor(right.lightmap_uv) + glm::vec2(1.0f, 0.0f);
 
 		int dx = (right.lightmap_uv.x - left.lightmap_uv.x) + 1;
 
@@ -114,7 +115,7 @@ void Lightmap::renderTriangle(const Map& map, Triangle triangle) {
 		}
 
 		left.lightmap_uv = glm::floor(left.lightmap_uv);
-		right.lightmap_uv = glm::ceil(right.lightmap_uv);
+		right.lightmap_uv = glm::floor(right.lightmap_uv);
 
 		int dx = (right.lightmap_uv.x - left.lightmap_uv.x) + 1;
 

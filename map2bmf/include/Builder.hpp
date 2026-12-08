@@ -5,14 +5,21 @@
 #include "Lightmap.hpp"
 #include <filesystem>
 
+struct BuildConfig {
+	float scale_size = 64.0f;
+	float texture_size = 64.0f;
+};
+
 class Builder {
 	public:
+
 		WorldModel model;
 		Map map;
 
 		bool load(std::filesystem::path path);
 		void build(void);
 		void computeLight(void);
+		void applyBuildConfig(const BuildConfig& config = BuildConfig());
 
 		bool exportMap(std::filesystem::path path);
 

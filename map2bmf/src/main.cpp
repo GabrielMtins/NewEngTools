@@ -17,8 +17,13 @@ int main(void) {
 	builder.load("test2.map");
 	builder.build();
 	builder.computeLight();
+	builder.applyBuildConfig();
 
 	builder.exportMap("./test.bin");
+
+	for(const auto &i : builder.model.vertices) {
+		std::cout << i.position.x << ' ' << i.position.y << ' ' << i.position.z << '\n';
+	}
 
 	return 0;
 }

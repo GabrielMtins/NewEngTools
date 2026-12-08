@@ -183,7 +183,7 @@ bool Parser::checkEmptyLine(const std::string& str) {
 	return true;
 }
 
-bool Parser::readEntity(void) {
+bool Parser::readEntity() {
 	if(!raw.readCharacter('{')) {
 		return false;
 	}
@@ -211,7 +211,7 @@ void Parser::readMembers(void) {
 	}
 }
 
-void Parser::readBrushes(void) {
+void Parser::readBrushes() {
 	Entity& current = map.entities.back();
 
 	while(true) {

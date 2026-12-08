@@ -77,7 +77,7 @@ struct Map {
 	struct {
 		glm::vec3 dir = -glm::normalize(glm::vec3(1.0f, 2.0f, 1.0f));
 		glm::vec3 ambient = glm::vec3(0.2f);
-		glm::vec3 color = glm::vec3(0.6f);
+		glm::vec3 color = glm::vec3(0.2f);
 	} sun;
 
 	std::vector<Entity> entities;

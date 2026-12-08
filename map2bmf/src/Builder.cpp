@@ -35,11 +35,26 @@ void Builder::build(void) {
 void Builder::computeLight(void) {
 	buildLightmapUV();
 
-	Lightmap lightmap(256, 256);
+	Lightmap lightmap(64, 64);
 
 	lightmap.render(map, model);
 	lightmap_img = lightmap.saveAsPNG();
 	lightmap.saveAsPNG("test.png");
+
+	for(auto& vertex : model.vertices) {
+		const auto size = glm::vec2(64.0f);
+
+		vertex.lightmap_uv *= size;
+		vertex.lightmap_uv = glm::round(vertex.lightmap_uv);
+		vertex.lightmap_uv /= size;
+	}
+}
+
+void Builder::applyBuildConfig(const BuildConfig& config) {
+	for(auto& vertex : model.vertices) {
+		vertex.diffuse_uv /= config.texture_size;
+		vertex.position /= config.scale_size;
+	}
 }
 
 bool Builder::exportMap(std::filesystem::path path) {
@@ -173,7 +188,7 @@ void Builder::buildEntityModel(const Entity& entity) {
 		buildBrush(brush);
 	}
 
-	data.num_brushes = model.indices.size() - data.index_start;
+	data.num_indices = model.indices.size() - data.index_start;
 }
 
 void Builder::buildBrush(const Brush& brush) {
