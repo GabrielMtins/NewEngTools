@@ -9,16 +9,22 @@ file(GLOB_RECURSE all_SRCS
 		"${PROJECT_SOURCE_DIR}/src/*.cpp"
 		"${PROJECT_SOURCE_DIR}/src/*.c"
 		)
+	
+file(GLOB external_SRCS
+	"${PROJECT_SOURCE_DIR}/../external/xatlas/source/xatlas/xatlas.cpp"
+)
 
 add_executable(
 	${PROJECT_NAME}
 	${all_SRCS}
+	${external_SRCS}
 )
 
 target_include_directories(${PROJECT_NAME} PRIVATE
 	"${PROJECT_SOURCE_DIR}/include"
 	"${PROJECT_SOURCE_DIR}/../external/glm"
 	"${PROJECT_SOURCE_DIR}/../external/stb"
+	"${PROJECT_SOURCE_DIR}/../external/xatlas/source/xatlas"
 )
 
 target_link_libraries(${PROJECT_NAME} PRIVATE

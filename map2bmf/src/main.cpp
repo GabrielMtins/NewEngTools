@@ -3,24 +3,22 @@
 #include "Geometry.hpp"
 #include "Parser.hpp"
 #include "Builder.hpp"
+#include "Lightmap.hpp"
 
-glm::vec4 planes[] = {
-	glm::vec4(-1.0f, 0.0f, 0.0f, 0.0f),
-	glm::vec4(0.0f, -1.0f, 0.0f, 0.0f),
-	glm::vec4(0.0f, 0.0f, -1.0f, 0.0f),
-	glm::vec4(+1.0f, 0.0f, 0.0f, 1.0f),
-	glm::vec4(0.0f, +1.0f, 0.0f, 1.0f),
-	glm::vec4(0.0f, 0.0f, +1.0f, 1.0f),
-};
+// TODO:
+// - add parser for lights
+// - detect if a value on keyvalue pair in entity is a vec3 and convert to
+// OpenGL coordinates (except if it is color, of course)
+// - fix software rendering of triangles
+// - Create App class, add command line arguments
 
 int main(void) {
 	Builder builder;
-	builder.load("test.map");
+	builder.load("test2.map");
 	builder.build();
+	builder.computeLight();
 
-	for(auto& i : builder.model.vertices) {
-		std::cout << i.position.x << ' ' << i.position.y << ' ' << i.position.z << '\n';
-	}
+	builder.exportMap("./test.bin");
 
 	return 0;
 }

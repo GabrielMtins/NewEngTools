@@ -2,6 +2,7 @@
 #define BUILDER_HPP
 
 #include "Geometry.hpp"
+#include "Lightmap.hpp"
 #include <filesystem>
 
 class Builder {
@@ -11,6 +12,7 @@ class Builder {
 
 		bool load(std::filesystem::path path);
 		void build(void);
+		void computeLight(void);
 
 		bool exportMap(std::filesystem::path path);
 
@@ -44,8 +46,10 @@ class Builder {
 		std::vector<ModelData> model_data;
 		std::vector<BrushData> brush_data;
 		std::vector<glm::vec4> planes;
+		std::vector<char> lightmap_img;
 
 		std::string buildEntityExportString(void) const;
+		bool buildLightmapUV(void);
 		void buildEntityModel(const Entity& entity);
 		void buildBrush(const Brush& brush);
 		void buildBrushFace(const Brush& brush, size_t face_index);

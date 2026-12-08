@@ -5,8 +5,24 @@
 #include <math.h>
 #include <limits>
 #include <string.h>
+#include <iostream>
 
 #include <glm/gtc/matrix_inverse.hpp>
+
+#define WorldVertexHelperLerp(member) \
+	other.member = member * (1.0f - (i)) + to.member * i
+
+WorldVertex WorldVertex::lerp(const WorldVertex& to, float i) const {
+	WorldVertex other;
+
+	WorldVertexHelperLerp(position);
+	WorldVertexHelperLerp(normal);
+	WorldVertexHelperLerp(diffuse_uv);
+	WorldVertexHelperLerp(lightmap_uv);
+	other.texture = texture;
+
+	return other;
+}
 
 bool Brush::isPointInsideBrush(const glm::vec3& pos) const {
 	glm::vec4 p = glm::vec4(pos, -1.0f);
@@ -50,6 +66,51 @@ AABB Brush::getAABB(void) const {
 		min,
 		max - min
 	}};
+}
+
+std::optional<float> Brush::getIntersection(const glm::vec3& pos, const glm::vec3& dir) const {
+	float min = -1.0f;
+
+	for(size_t i = 0; i < faces.size(); i++) {
+		auto intersection = getIntersectionWithFace(i, pos, dir);
+
+		if(!intersection) continue;
+
+		if(min < 0.0f || *intersection < min) min = *intersection;
+	}
+
+	if(min < 0.0f) return {};
+
+	return min;
+}
+
+std::optional<float> Brush::getIntersectionWithFace(size_t face_index, const glm::vec3& pos, const glm::vec3& dir) const {
+	const auto& face = faces[face_index];
+
+	float num = -glm::dot(glm::vec4(pos, -1.0f), face.plane);
+	float den = glm::dot(dir, glm::vec3(face.plane));
+
+	if(fabsf(den) < 1e-6f) {
+		return {};
+	}
+
+	float u = num / den;
+
+	if(u < 1e-6f) {
+		return {};
+	}
+
+	glm::vec4 point = glm::vec4(pos + dir * u, -1.0f);
+
+	for(size_t i = 0; i < faces.size(); i++) {
+		if(i == face_index) continue;
+
+		if(glm::dot(point, faces[i].plane) > 1e-6f) {
+			return {};
+		}
+	}
+
+	return u;
 }
 
 std::vector<glm::vec3> Brush::getFaceRawPoints(size_t face_index) const {
@@ -141,18 +202,78 @@ std::optional<glm::vec3> Brush::getFaceIntersection(std::array<size_t, 3> face_i
 	return point;
 }
 
-std::optional<std::string_view> Entity::getValue(std::string_view key) const {
+std::optional<float> Entity::getIntersection(const glm::vec3& pos, const glm::vec3& dir) const {
+	if(!shouldAppear()) return {};
+
+	float min = -1.0f;
+
+	for(const auto& brush : brushes) {
+		auto intersection = brush.getIntersection(pos, dir);
+
+		if(!intersection) continue;
+
+		if(min < 0.0f || *intersection < min) min = *intersection;
+	}
+
+	if(min < 0.0f) return {};
+
+	return min;
+}
+
+bool Entity::shouldAppear(void) const {
+	auto classname = getClassname();
+
+	if(classname.find("worldspawn") == 0) {
+		return true;
+	}
+
+	if(classname.find("func_") == 0) {
+		return true;
+	}
+
+	return false;
+}
+
+std::string_view Entity::getValue(std::string_view key) const {
 	for(const auto& member : members) {
 		if(member.first == key) {
 			return member.second;
 		}
 	}
 
-	return {};
+	return "null";
 }
 
-std::optional<std::string_view> Entity::getClassname(void) const {
+std::string_view Entity::getClassname(void) const {
 	return getValue("classname");
+}
+
+std::optional<float> Map::getIntersection(const glm::vec3& pos, const glm::vec3& dir) const {
+	float min = -1.0f;
+
+	for(const auto& entity : entities) {
+		auto intersection = entity.getIntersection(pos, dir);
+
+		if(!intersection) continue;
+
+		if(min < 0.0f || *intersection < min) min = *intersection;
+	}
+
+	if(min < 0.0f) return {};
+
+	return min;
+}
+
+// TODO
+void Map::buildLights(void) {
+	lights.push_back({glm::vec3(64.0f, 32.0f, -96.0f), glm::vec3(1.0f, 0.0f, 0.0f), 256.0f});
+	/*
+	for(const auto& entity : entities) {
+		if(entity.getClassname() != "light") {
+			continue;
+		}
+	}
+	*/
 }
 
 size_t Map::getTextureId(std::string_view texture_name) {

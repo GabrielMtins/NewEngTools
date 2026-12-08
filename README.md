@@ -74,7 +74,7 @@ struct Data {
     vec4f planes[num_planes]; // a*x + b*y + c*z = d, with (a, b, c) = the normal
     VertexData vertices[num_vertices];
     uint32_t indices[num_indices];
-    uint8_t lightmap[3][lightmap_size * lightmap_size];
+    uint8_t lightmap[lightmap_size]; // embedded png
     // strings are not necessarily null terminated
     char textures[64][num_textures]; 
     char entity_str[entity_str_len];

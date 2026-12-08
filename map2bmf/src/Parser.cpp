@@ -258,10 +258,6 @@ std::optional<Entity::Member> Parser::readMember(void) {
 	
 	member.second = raw.readQuotedString();
 
-	if(member.second.empty()) {
-		fail("Failed reading string value from entity.");
-	}
-
 	return member;
 }
 
@@ -332,6 +328,8 @@ glm::vec3 Parser::readPoint(void) {
 		fail("Expected )");
 	}
 
+	point = glm::vec3(point.x, point.z, -point.y);
+
 	return point;
 }
 
@@ -351,6 +349,8 @@ glm::vec4 Parser::readAxis(void) {
 
 		point[i] = *f;
 	}
+
+	point = glm::vec4(point.x, point.z, -point.y, point.w);
 
 	if(!raw.readCharacter(']')) {
 		fail("Expected ]");

@@ -16,6 +16,8 @@ struct WorldVertex {
 	glm::vec2 diffuse_uv;
 	glm::vec2 lightmap_uv;
 	int32_t texture = 0;
+
+	WorldVertex lerp(const WorldVertex& to, float i) const;
 };
 
 struct WorldModel {
@@ -38,8 +40,10 @@ class Brush {
 		bool isPointInsideBrush(const glm::vec3& pos) const;
 		std::vector<WorldVertex> getFacePoints(size_t face_index) const;
 		AABB getAABB(void) const;
+		std::optional<float> getIntersection(const glm::vec3& pos, const glm::vec3& dir) const;
 
 	private:
+		std::optional<float> getIntersectionWithFace(size_t face_index, const glm::vec3& pos, const glm::vec3& dir) const;
 		WorldVertex fromVec3ToWorldVertex(size_t face_index, const glm::vec3& point) const;
 		std::vector<glm::vec3> getFaceRawPoints(size_t face_index) const;
 		void orderPoints(std::vector<glm::vec3>& points, size_t face_index) const;
@@ -54,15 +58,34 @@ struct Entity {
 
 	size_t model_index = 0;
 
-	std::optional<std::string_view> getValue(std::string_view key) const;
-	std::optional<std::string_view> getClassname(void) const;
+	std::optional<float> getIntersection(const glm::vec3& pos, const glm::vec3& dir) const;
+	bool shouldAppear(void) const;
+	std::string_view getValue(std::string_view key) const;
+	std::string_view getClassname(void) const;
+	std::optional<glm::vec3> getValueVec3(void) const;
 };
 
 struct Map {
+	struct Light {
+		glm::vec3 origin;
+		glm::vec3 color;
+		float distance;
+	};
+
 	using TextureString = std::array<char, 64>;
+
+	struct {
+		glm::vec3 dir = -glm::normalize(glm::vec3(1.0f, 2.0f, 1.0f));
+		glm::vec3 ambient = glm::vec3(0.2f);
+		glm::vec3 color = glm::vec3(0.6f);
+	} sun;
+
 	std::vector<Entity> entities;
 	std::vector<TextureString> textures;
+	std::vector<Light> lights;
 
+	std::optional<float> getIntersection(const glm::vec3& pos, const glm::vec3& dir) const;
+	void buildLights(void);
 	size_t getTextureId(std::string_view texture_name);
 };
 
