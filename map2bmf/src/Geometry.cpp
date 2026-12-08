@@ -3,6 +3,8 @@
 #include <algorithm>
 #include <cinttypes>
 #include <math.h>
+#include <limits>
+#include <string.h>
 
 #include <glm/gtc/matrix_inverse.hpp>
 
@@ -29,6 +31,25 @@ std::vector<WorldVertex> Brush::getFacePoints(size_t face_index) const {
 	}
 
 	return vertices;
+}
+
+AABB Brush::getAABB(void) const {
+	glm::vec3 min = glm::vec3(std::numeric_limits<float>::max());
+	glm::vec3 max = glm::vec3(std::numeric_limits<float>::min());
+
+	for(size_t i = 0; i < faces.size(); i++) {
+		auto points = getFaceRawPoints(i);
+
+		for(const auto& p : points) {
+			min = glm::min(p, min);
+			max = glm::max(p, max);
+		}
+	}
+
+	return {{
+		min,
+		max - min
+	}};
 }
 
 std::vector<glm::vec3> Brush::getFaceRawPoints(size_t face_index) const {
@@ -120,23 +141,37 @@ std::optional<glm::vec3> Brush::getFaceIntersection(std::array<size_t, 3> face_i
 	return point;
 }
 
-std::string_view Entity::getClassname(void) const {
+std::optional<std::string_view> Entity::getValue(std::string_view key) const {
 	for(const auto& member : members) {
-		if(member.first == "classname") {
+		if(member.first == key) {
 			return member.second;
 		}
 	}
 
-	return "None";
+	return {};
+}
+
+std::optional<std::string_view> Entity::getClassname(void) const {
+	return getValue("classname");
 }
 
 size_t Map::getTextureId(std::string_view texture_name) {
-	const auto it = std::find(textures.begin(), textures.end(), texture_name);
+	assert(texture_name.size() < 64);
 
-	if(it == textures.end()) {
-		textures.push_back(std::string(texture_name));
-		return textures.size() - 1;
+	for(size_t i = 0; i < textures.size(); i++) {
+		if(texture_name.compare(textures[i].data()) == 0) {
+			return i;
+		}
 	}
 
-	return it - textures.begin();
+	TextureString str;
+	str.fill('\0');
+
+	for(size_t i = 0; i < texture_name.size(); i++) {
+		str[i] = texture_name[i];
+	}
+
+	textures.push_back(str);
+
+	return textures.size() - 1;
 }

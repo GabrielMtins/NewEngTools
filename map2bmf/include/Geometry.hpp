@@ -8,6 +8,8 @@
 
 #include <string>
 
+using AABB = std::array<glm::vec3, 2>;
+
 struct WorldVertex {
 	glm::vec3 position;
 	glm::vec3 normal;
@@ -35,6 +37,7 @@ class Brush {
 
 		bool isPointInsideBrush(const glm::vec3& pos) const;
 		std::vector<WorldVertex> getFacePoints(size_t face_index) const;
+		AABB getAABB(void) const;
 
 	private:
 		WorldVertex fromVec3ToWorldVertex(size_t face_index, const glm::vec3& point) const;
@@ -51,12 +54,14 @@ struct Entity {
 
 	size_t model_index = 0;
 
-	std::string_view getClassname(void) const;
+	std::optional<std::string_view> getValue(std::string_view key) const;
+	std::optional<std::string_view> getClassname(void) const;
 };
 
 struct Map {
+	using TextureString = std::array<char, 64>;
 	std::vector<Entity> entities;
-	std::vector<std::string> textures;
+	std::vector<TextureString> textures;
 
 	size_t getTextureId(std::string_view texture_name);
 };

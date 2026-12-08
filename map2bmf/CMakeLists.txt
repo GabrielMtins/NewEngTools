@@ -18,6 +18,7 @@ add_executable(
 target_include_directories(${PROJECT_NAME} PRIVATE
 	"${PROJECT_SOURCE_DIR}/include"
 	"${PROJECT_SOURCE_DIR}/../external/glm"
+	"${PROJECT_SOURCE_DIR}/../external/stb"
 )
 
 target_link_libraries(${PROJECT_NAME} PRIVATE

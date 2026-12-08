@@ -29,15 +29,88 @@ Vertex format:
 
 ## Map format (.bmf)
 
+```c
+// c pseudocode
+
+struct Vertex {
+    vec3f position;
+    vec3f normal;
+    vec2f uv_diffuse;
+    vec2f uv_lightmap;
+    int32_t texture_index;
+};
+
+struct ModelData {
+    uint32_t index_start;
+    uint32_t num_indices;
+    uint32_t brush_start;
+    uint32_t num_brushes;
+};
+
+struct BrushData {
+    uint32_t plane_start;
+    uint32_t num_planes;
+
+    // AABB
+    vec3f pos;
+    vec3f size;
+};
+
+struct Header {
+    char magic[4]; // nbmf
+    uint32_t num_models;
+    uint32_t num_brushes;
+    uint32_t num_planes;
+    uint32_t num_vertices;
+    uint32_t num_indices;
+    uint32_t lightmap_size;
+    uint32_t num_textures;
+    uint32_t entity_str_len;
+};
+
+struct Data {
+    ModelData model_data[num_models];
+    BrushData brush_data[num_brushes];
+    vec4f planes[num_planes]; // a*x + b*y + c*z = d, with (a, b, c) = the normal
+    VertexData vertices[num_vertices];
+    uint32_t indices[num_indices];
+    uint8_t lightmap[3][lightmap_size * lightmap_size];
+    // strings are not necessarily null terminated
+    char textures[64][num_textures]; 
+    char entity_str[entity_str_len];
+};
+
+struct File {
+    Header header;
+    Data data;
+};
+```
+
 Map format:
+Header:
 - magic:          `char[4]` (`nbmf` in ascii)
-- num_objects:    `uint32_t`
+- num_models:     `uint32_t`
 - num_vertices:   `uint32_t`
 - num_indices:    `uint32_t`
+- num_brushes:    `uint32_t`
+- num_planes:     `uint32_t`
+- num_textures:   `uint32_t`
+- lightmap_size:  `uint32_t`
 - entity_str_len: `uint32_t`
+
+Data:
+- models_offset:  `uint32_t[num_models]`
+- brushes_offset: `uint32_t[num_models]`
 - vertices:       `vertex[num_vertices]`
 - indices:        `uint32_t[num_indices]`
+- planes:         `vec4[num_planes]`
+- textures:       `char[64][num_textures]`
+- lightmap:       `byte[lightmap_size]` (embedded PNG)
 - entity_str:     `char[entity_str_len]`
+
+ModelDef:
+- brush_start:    `uint32_t`
+- 
 
 Vertex format:
 - position:      `vec3`

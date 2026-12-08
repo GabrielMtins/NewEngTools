@@ -18,14 +18,32 @@ class Builder {
 		struct BMFheader {
 			char magic[4] = {'n', 'b', 'm', 'f'};
 			uint32_t num_models = 0;
+			uint32_t num_brushes = 0;
+			uint32_t num_planes = 0;
 			uint32_t num_vertices = 0;
 			uint32_t num_indices = 0;
-			uint32_t num_textures = 0;
 			uint32_t lightmap_size = 0;
+			uint32_t num_textures = 0;
 			uint32_t entity_str_len = 0;
 		};
 
-		std::vector<uint32_t> model_indices;
+		struct ModelData {
+			uint32_t index_start;
+			uint32_t num_indices;
+			uint32_t brush_start;
+			uint32_t num_brushes;
+		};
+
+		struct BrushData {
+			uint32_t plane_start;
+			uint32_t num_planes;
+
+			AABB aabb;
+		};
+
+		std::vector<ModelData> model_data;
+		std::vector<BrushData> brush_data;
+		std::vector<glm::vec4> planes;
 
 		std::string buildEntityExportString(void) const;
 		void buildEntityModel(const Entity& entity);
