@@ -17,7 +17,7 @@ class Builder {
 
 		bool load(std::filesystem::path path);
 		void build(void);
-		bool computeLight(void);
+		bool computeLight(const std::string& filename = "");
 		void applyBuildConfig(const BuildConfig& config = BuildConfig());
 
 		bool exportMap(std::filesystem::path path);

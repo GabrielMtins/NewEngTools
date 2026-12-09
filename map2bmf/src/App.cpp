@@ -15,7 +15,7 @@ int App::run(int argc, char **argv) {
 	builder.build();
 
 	if(!no_lights) {
-		if(!builder.computeLight()) {
+		if(!builder.computeLight(export_lightmap_file)) {
 			std::cerr << argv[0] << ": Failed to compute lights.\n";
 		}
 	}
@@ -36,8 +36,10 @@ int App::init(int argc, char **argv) {
 
 	app.add_option("--world-scale", build_config.world_scale, "World scale, default: 64");
 	app.add_option("--texture-size", build_config.texture_size, "Texture size, default: 64");
+	app.add_option("--export-lightmap", export_lightmap_file, "Export lightmap as a .png");
 
 	app.add_flag("--no-lights", no_lights, "Do not perform light calculations.");
+
 
 	if(argc == 1) {
 		std::cout << argv[0] << ": Include a input file.\n";

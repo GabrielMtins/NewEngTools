@@ -12,6 +12,8 @@ class App {
 		BuildConfig build_config;
 		std::string input_file;
 		std::string output_file = "a.nbmf";
+		std::string export_lightmap_file;
+
 		bool no_lights = false;
 
 		int init(int argc, char **argv);

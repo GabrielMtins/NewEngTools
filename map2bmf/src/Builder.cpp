@@ -30,9 +30,10 @@ void Builder::build(void) {
 		entity.model_index = model_data.size();
 		buildEntityModel(entity);
 	}
+
 }		
 
-bool Builder::computeLight(void) {
+bool Builder::computeLight(const std::string& filename) {
 	auto [width, height] = buildLightmapUV();
 
 	if(width == 0 || height == 0) {
@@ -44,7 +45,10 @@ bool Builder::computeLight(void) {
 
 	lightmap.render(map, model);
 	lightmap_img = lightmap.saveAsPNG();
-	lightmap.saveAsPNG("test.png");
+
+	if(!filename.empty()) {
+		lightmap.saveAsPNG(filename.c_str());
+	}
 
 	return true;
 }
@@ -233,9 +237,10 @@ void Builder::buildBrushFace(const Brush& brush, size_t face_index) {
 	size_t old_size = model.vertices.size();
 
 	auto fv = brush.getFacePoints(face_index);
-	model.vertices.insert(model.vertices.end(), fv.begin(), fv.end());
 
-	assert(fv.size() >= 3);
+	if(fv.size() < 3) return;
+
+	model.vertices.insert(model.vertices.end(), fv.begin(), fv.end());
 
 	for(size_t i = 1; i < fv.size() - 1; i++) {
 		model.indices.push_back(old_size);

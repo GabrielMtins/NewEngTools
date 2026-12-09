@@ -196,9 +196,21 @@ std::optional<glm::vec3> Brush::getFaceIntersection(std::array<size_t, 3> face_i
 
 	glm::vec3 point = glm::inverse(glm::transpose(m)) * r;
 
+	for(size_t i = 0; i < faces.size(); i++) {
+		if(i == face_indices[0]) continue;
+		if(i == face_indices[1]) continue;
+		if(i == face_indices[2]) continue;
+
+		if(glm::dot(glm::vec4(point, -1.0f), faces[i].plane) > 1e-6f) {
+			return {};
+		}
+	}
+
+	/*
 	if(!isPointInsideBrush(point)) {
 		return {};
 	}
+	*/
 
 	return point;
 }
