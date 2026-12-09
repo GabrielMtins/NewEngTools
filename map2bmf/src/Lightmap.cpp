@@ -44,10 +44,12 @@ void Lightmap::render(const Map& map, const WorldModel& world) {
 				}}
 				);
 	}
+
+	expandBorders();
 }
 
 void Lightmap::saveAsPNG(const char *filename) {
-	stbi_write_png(filename, width, height, 3, pixels.data(), width * 3);
+	stbi_write_png(filename, width, height, 4, pixels.data(), width * 4);
 }
 
 std::vector<char> Lightmap::saveAsPNG(void) {
@@ -58,9 +60,9 @@ std::vector<char> Lightmap::saveAsPNG(void) {
 	stbi_write_png_to_func(
 			writeFuncStbi,
 			&img,
-			width, height, 3,
+			width, height, 4,
 			pixels.data(),
-			width * 3
+			width * 4
 			);
 
 	return img;
@@ -93,12 +95,12 @@ void Lightmap::renderTriangle(const Map& map, Triangle triangle) {
 			std::swap(left, right);
 		}
 
-		left.lightmap_uv = glm::floor(left.lightmap_uv) - glm::vec2(1.0f, 0.0f);
-		right.lightmap_uv = glm::floor(right.lightmap_uv) + glm::vec2(1.0f, 0.0f);
+		left.lightmap_uv = glm::floor(left.lightmap_uv);
+		right.lightmap_uv = glm::floor(right.lightmap_uv);
 
 		int dx = (right.lightmap_uv.x - left.lightmap_uv.x) + 1;
 
-		for(int i = 0; i < dx; i++) {
+		for(int i = 0; i <= dx; i++) {
 			WorldVertex interp = left.lerp(right, (float) i / dx);
 			interp.lightmap_uv.y = start_y + j;
 
@@ -106,7 +108,7 @@ void Lightmap::renderTriangle(const Map& map, Triangle triangle) {
 		}
 	}
 
-	for(int j = d1; j < d2; j++) {
+	for(int j = d1; j <= d2; j++) {
 		WorldVertex left = triangle[1].lerp(triangle[2], (float) (j - d1) / d2);
 		WorldVertex right = triangle[0].lerp(triangle[2], (float) j / dt);
 
@@ -136,9 +138,9 @@ void Lightmap::computePixel(const Map& map, const WorldVertex& vertex) {
 
 	light *= 255;
 
-	Color color = {{
-		(uint8_t) light.x, (uint8_t) light.y, (uint8_t) light.z
-	}};
+	Color color = {
+		(uint8_t) light.x, (uint8_t) light.y, (uint8_t) light.z, 0xff
+	};
 
 	setPixel(
 			int(vertex.lightmap_uv.x),
@@ -207,6 +209,46 @@ void Lightmap::setPixel(int x, int y, const Color& color) {
 	if(x < 0 || y < 0 || x >= (int) width || y >= (int) height) return;
 
 	pixels[x + y * width] = color;
+}
+
+Lightmap::Color Lightmap::getPixel(int x, int y) const {
+	if(x < 0 || y < 0 || x >= (int) width || y >= (int) height) return Color();
+
+	return pixels[x + y * width];
+}
+
+void Lightmap::expandBorders(void) {
+	Lightmap new_lightmap = *this;
+
+	for(size_t j = 0; j < height; j++) {
+		for(size_t i = 0; i < width; i++) {
+			tryCopyNeighbours(new_lightmap, i, j);
+		}
+	}
+
+	*this = new_lightmap;
+}
+
+void Lightmap::tryCopyNeighbours(Lightmap& new_lightmap, int x, int y) {
+	Color color = getPixel(x, y);
+
+	if(color.a != 0) return;
+
+	constexpr std::array<std::pair<int, int>, 4> neighbours = {{
+		{-1, 0},
+		{+1, 0},
+		{0, -1},
+		{0, +1},
+	}};
+
+	for(auto [dx, dy] : neighbours) {
+		Color neighbour_color = getPixel(x + dx, y + dy);
+
+		if(neighbour_color.a != 0) {
+			new_lightmap.setPixel(x, y, neighbour_color);
+			break;
+		}
+	}
 }
 
 void Lightmap::writeFuncStbi(void *context, void *data, int size) {

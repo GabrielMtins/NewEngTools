@@ -32,28 +32,31 @@ void Builder::build(void) {
 	}
 }		
 
-void Builder::computeLight(void) {
-	buildLightmapUV();
+bool Builder::computeLight(void) {
+	auto [width, height] = buildLightmapUV();
 
-	Lightmap lightmap(64, 64);
+	if(width == 0 || height == 0) {
+		std::cerr << "FAIL" << '\n';
+		return false;
+	}
+
+	Lightmap lightmap(width, height);
 
 	lightmap.render(map, model);
 	lightmap_img = lightmap.saveAsPNG();
 	lightmap.saveAsPNG("test.png");
 
-	for(auto& vertex : model.vertices) {
-		const auto size = glm::vec2(64.0f);
-
-		vertex.lightmap_uv *= size;
-		vertex.lightmap_uv = glm::round(vertex.lightmap_uv);
-		vertex.lightmap_uv /= size;
-	}
+	return true;
 }
 
 void Builder::applyBuildConfig(const BuildConfig& config) {
 	for(auto& vertex : model.vertices) {
 		vertex.diffuse_uv /= config.texture_size;
-		vertex.position /= config.scale_size;
+		vertex.position /= config.world_scale;
+	}
+
+	for(auto& entity : map.entities) {
+		applyBuildConfigToEntity(entity, config);
 	}
 }
 
@@ -77,7 +80,7 @@ bool Builder::exportMap(std::filesystem::path path) {
 	header.entity_str_len = entity_str.length();
 
 	#define file_write_struct(s) file.write(reinterpret_cast<char*>(&s), sizeof(s))
-	#define file_write_vector(v) file.write(reinterpret_cast<char*>(v.data()), v.size() * sizeof(v[0]))
+	#define file_write_vector(v) if(!v.empty()) file.write(reinterpret_cast<char*>(v.data()), v.size() * sizeof(v[0]))
 
 	file_write_struct(header);
 	file_write_vector(model_data);
@@ -92,11 +95,25 @@ bool Builder::exportMap(std::filesystem::path path) {
 	return true;
 }
 
+void Builder::applyBuildConfigToEntity(Entity& entity, const BuildConfig& config) {
+	for(auto& member : entity.members) {
+		if(member.first == "color") continue;
+
+		if(auto point = Entity::valueToVec3(member.second)) {
+			member.second = Entity::vec3ToValue(Map::QuakeToOpenGL(*point) / config.world_scale);
+		}
+	}
+}
+
 std::string Builder::buildEntityExportString(void) const {
 	std::string entity_str;
 	size_t current_model = 0;
 
 	for(const auto& entity : map.entities) {
+		if(!entity.shouldExport()) {
+			continue;
+		}
+
 		entity_str += "{\n";
 
 		for(const auto& pair : entity.members) {
@@ -120,7 +137,7 @@ std::string Builder::buildEntityExportString(void) const {
 	return entity_str;
 }
 
-bool Builder::buildLightmapUV(void) {
+std::pair<size_t, size_t> Builder::buildLightmapUV(void) {
 	xatlas::MeshDecl mesh_decl;
 
 	mesh_decl.vertexPositionData = model.vertices.data();
@@ -137,22 +154,27 @@ bool Builder::buildLightmapUV(void) {
 
 	if(err != xatlas::AddMeshError::Success) {
 		xatlas::Destroy(atlas);
-		return false;
+		return {0, 0};
 	}
 
 	xatlas::ChartOptions chart_options;
 	xatlas::PackOptions pack_options;
 
-	pack_options.padding = 16;
-	pack_options.maxChartSize = 4096;
-	pack_options.blockAlign = true;
+	pack_options.texelsPerUnit = 0.05f;
+	pack_options.padding = 2;
 
 	xatlas::Generate(atlas, chart_options, pack_options);
 
 	if(atlas->width == 0 || atlas->height == 0) {
 		xatlas::Destroy(atlas);
-		return false;
+		return {0, 0};
 	}
+
+	size_t width = 64;
+	size_t height = 64;
+
+	while(width < (atlas->width + 4)) width *= 2;
+	while(height < (atlas->height + 4)) height *= 2;
 
 	const auto& output_mesh = atlas->meshes[0];
 	std::vector<WorldVertex> new_vertices;
@@ -165,8 +187,8 @@ bool Builder::buildLightmapUV(void) {
 
 		new_vertex = model.vertices[out_vertex.xref];
 
-		new_vertex.lightmap_uv.x = out_vertex.uv[0] / atlas->width;
-		new_vertex.lightmap_uv.y = out_vertex.uv[1] / atlas->height;
+		new_vertex.lightmap_uv.x = (out_vertex.uv[0] + 2) / width;
+		new_vertex.lightmap_uv.y = (out_vertex.uv[1] + 2) / height;
 	}
 
 	memcpy(model.indices.data(), output_mesh.indexArray, output_mesh.indexCount * sizeof(uint32_t));
@@ -174,7 +196,7 @@ bool Builder::buildLightmapUV(void) {
 
 	xatlas::Destroy(atlas);
 	
-	return true;
+	return {width, height};
 }
 
 void Builder::buildEntityModel(const Entity& entity) {
@@ -196,11 +218,15 @@ void Builder::buildBrush(const Brush& brush) {
 
 	data.plane_start = planes.size();
 	data.num_planes = brush.faces.size();
+	data.index_start = model.indices.size();
+
 	data.aabb = brush.getAABB();
 
 	for(size_t i = 0; i < brush.faces.size(); i++) {
 		buildBrushFace(brush, i);
 	}
+
+	data.num_planes = model.indices.size() - data.index_start;
 }
 
 void Builder::buildBrushFace(const Brush& brush, size_t face_index) {

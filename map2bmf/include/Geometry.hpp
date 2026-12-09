@@ -59,10 +59,14 @@ struct Entity {
 	size_t model_index = 0;
 
 	std::optional<float> getIntersection(const glm::vec3& pos, const glm::vec3& dir) const;
+	bool shouldExport(void) const;
 	bool shouldAppear(void) const;
 	std::string_view getValue(std::string_view key) const;
 	std::string_view getClassname(void) const;
-	std::optional<glm::vec3> getValueVec3(void) const;
+	std::optional<glm::vec3> getValueVec3(std::string_view key) const;
+
+	static std::optional<glm::vec3> valueToVec3(const std::string& value);
+	static std::string vec3ToValue(const glm::vec3& vec);
 };
 
 struct Map {
@@ -87,6 +91,8 @@ struct Map {
 	std::optional<float> getIntersection(const glm::vec3& pos, const glm::vec3& dir) const;
 	void buildLights(void);
 	size_t getTextureId(std::string_view texture_name);
+
+	static glm::vec3 QuakeToOpenGL(const glm::vec3& pos);
 };
 
 #endif

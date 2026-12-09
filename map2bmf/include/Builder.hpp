@@ -6,19 +6,18 @@
 #include <filesystem>
 
 struct BuildConfig {
-	float scale_size = 64.0f;
+	float world_scale = 64.0f;
 	float texture_size = 64.0f;
 };
 
 class Builder {
 	public:
-
 		WorldModel model;
 		Map map;
 
 		bool load(std::filesystem::path path);
 		void build(void);
-		void computeLight(void);
+		bool computeLight(void);
 		void applyBuildConfig(const BuildConfig& config = BuildConfig());
 
 		bool exportMap(std::filesystem::path path);
@@ -47,6 +46,9 @@ class Builder {
 			uint32_t plane_start;
 			uint32_t num_planes;
 
+			uint32_t index_start;
+			uint32_t num_indices;
+
 			AABB aabb;
 		};
 
@@ -55,8 +57,10 @@ class Builder {
 		std::vector<glm::vec4> planes;
 		std::vector<char> lightmap_img;
 
+		static void applyBuildConfigToEntity(Entity& entity, const BuildConfig& config);
+
 		std::string buildEntityExportString(void) const;
-		bool buildLightmapUV(void);
+		std::pair<size_t, size_t> buildLightmapUV(void);
 		void buildEntityModel(const Entity& entity);
 		void buildBrush(const Brush& brush);
 		void buildBrushFace(const Brush& brush, size_t face_index);

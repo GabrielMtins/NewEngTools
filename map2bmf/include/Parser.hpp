@@ -9,7 +9,7 @@
 
 class StringRead {
 	public:
-		void setString(const std::string& data);
+		void setString(std::string_view view);
 		bool readCharacter(char ch, bool consume = true);
 		std::string readString(void);
 		std::string readQuotedString(void);
@@ -18,7 +18,6 @@ class StringRead {
 
 	private:
 		std::string_view view;
-		std::string data;
 		size_t current_line;
 
 		void jumpWhitespace(void);
@@ -33,7 +32,8 @@ class Parser {
 		
 	private:
 		std::vector<std::string> lines;
-		StringRead raw;
+		std::string raw_map_data;
+		StringRead str_read;
 		Map map;
 
 		static std::string cleanComment(const std::string& str);

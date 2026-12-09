@@ -5,9 +5,8 @@
 #include <fstream>
 #include <cctype>
 
-void StringRead::setString(const std::string& data) {
-	this->data = data;
-	view = this->data;
+void StringRead::setString(std::string_view view) {
+	this->view = view;
 
 	current_line = 1;
 }
@@ -137,7 +136,7 @@ bool Parser::load(std::filesystem::path path) {
 	}
 
 	std::string line;
-	std::string raw_map_data;
+	raw_map_data.clear();
 
 	while(std::getline(file, line)) {
 		line = cleanComment(line);
@@ -148,7 +147,7 @@ bool Parser::load(std::filesystem::path path) {
 		}
 	}
 
-	raw.setString(raw_map_data);
+	str_read.setString(raw_map_data);
 
 	return true;
 }
@@ -184,7 +183,7 @@ bool Parser::checkEmptyLine(const std::string& str) {
 }
 
 bool Parser::readEntity() {
-	if(!raw.readCharacter('{')) {
+	if(!str_read.readCharacter('{')) {
 		return false;
 	}
 
@@ -192,7 +191,7 @@ bool Parser::readEntity() {
 	readMembers();
 	readBrushes();
 
-	if(!raw.readCharacter('}')) {
+	if(!str_read.readCharacter('}')) {
 		fail("Expected }");
 	}
 
@@ -224,7 +223,7 @@ void Parser::readBrushes() {
 }
 
 std::optional<Brush> Parser::readBrush(void) {
-	if(!raw.readCharacter('{')) return {};
+	if(!str_read.readCharacter('{')) return {};
 
 	Brush brush;
 
@@ -236,7 +235,7 @@ std::optional<Brush> Parser::readBrush(void) {
 		brush.faces.push_back(*face);
 	}
 
-	if(!raw.readCharacter('}')) {
+	if(!str_read.readCharacter('}')) {
 		fail("Expected }");
 	}
 
@@ -244,25 +243,25 @@ std::optional<Brush> Parser::readBrush(void) {
 }
 
 std::optional<Entity::Member> Parser::readMember(void) {
-	if(!raw.readCharacter('"', false)) {
+	if(!str_read.readCharacter('"', false)) {
 		return {};
 	}
 
 	Entity::Member member;
 
-	member.first = raw.readQuotedString();
+	member.first = str_read.readQuotedString();
 
 	if(member.first.empty()) {
 		fail("Failed reading string key from entity.");
 	}
 	
-	member.second = raw.readQuotedString();
+	member.second = str_read.readQuotedString();
 
 	return member;
 }
 
 std::optional<Brush::Face> Parser::readFace(void) {
-	if(!raw.readCharacter('(', false)) return {};
+	if(!str_read.readCharacter('(', false)) return {};
 	
 	Brush::Face face;
 	glm::vec3 p1, p2, p3;
@@ -273,7 +272,7 @@ std::optional<Brush::Face> Parser::readFace(void) {
 	p1 = readPoint();
 	p2 = readPoint();
 	p3 = readPoint();
-	texture_name = raw.readString();
+	texture_name = str_read.readString();
 
 	if(texture_name.empty()) {
 		fail("Texture name is empty.");
@@ -282,12 +281,12 @@ std::optional<Brush::Face> Parser::readFace(void) {
 	u_axis = readAxis();
 	v_axis = readAxis();
 
-	if(!raw.readNumber()) {
+	if(!str_read.readNumber()) {
 		fail("Expected rotation number.");
 	}
 
 	for(int i = 0; i < 2; i++) {
-		auto f = raw.readNumber();
+		auto f = str_read.readNumber();
 
 		if(!f) {
 			fail("Expected uv scale number.");
@@ -308,14 +307,14 @@ std::optional<Brush::Face> Parser::readFace(void) {
 }
 
 glm::vec3 Parser::readPoint(void) {
-	if(!raw.readCharacter('(')) {
+	if(!str_read.readCharacter('(')) {
 		fail("Expected (");
 	}
 
 	glm::vec3 point;
 
 	for(int i = 0; i < 3; i++) {
-		auto f = raw.readNumber();
+		auto f = str_read.readNumber();
 
 		if(!f) {
 			fail("Failed to read point.");
@@ -324,24 +323,24 @@ glm::vec3 Parser::readPoint(void) {
 		point[i] = *f;
 	}
 
-	if(!raw.readCharacter(')')) {
+	if(!str_read.readCharacter(')')) {
 		fail("Expected )");
 	}
 
-	point = glm::vec3(point.x, point.z, -point.y);
+	point = Map::QuakeToOpenGL(point);
 
 	return point;
 }
 
 glm::vec4 Parser::readAxis(void) {
-	if(!raw.readCharacter('[')) {
+	if(!str_read.readCharacter('[')) {
 		fail("Expected [");
 	}
 
 	glm::vec4 point;
 
 	for(int i = 0; i < 4; i++) {
-		auto f = raw.readNumber();
+		auto f = str_read.readNumber();
 
 		if(!f) {
 			fail("Failed to read point.");
@@ -350,9 +349,9 @@ glm::vec4 Parser::readAxis(void) {
 		point[i] = *f;
 	}
 
-	point = glm::vec4(point.x, point.z, -point.y, point.w);
+	point = glm::vec4(Map::QuakeToOpenGL(point), point.w);
 
-	if(!raw.readCharacter(']')) {
+	if(!str_read.readCharacter(']')) {
 		fail("Expected ]");
 	}
 
@@ -361,7 +360,7 @@ glm::vec4 Parser::readAxis(void) {
 
 void Parser::fail(const std::string& message) {
 	std::cerr << "Error: " << message << '\n';
-	std::cerr << "Line: " << lines[raw.getLine()] << '\n';
+	std::cerr << "Line: " << lines[str_read.getLine()] << '\n';
 
 	exit(1);
 }

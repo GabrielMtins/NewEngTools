@@ -13,3 +13,6 @@
 [submodule "external/xatlas"]
 	path = external/xatlas
 	url = https://github.com/jpcy/xatlas.git
+[submodule "external/CLI11"]
+	path = external/CLI11
+	url = https://github.com/CLIUtils/CLI11.git

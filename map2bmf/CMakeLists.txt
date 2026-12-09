@@ -24,6 +24,7 @@ target_include_directories(${PROJECT_NAME} PRIVATE
 	"${PROJECT_SOURCE_DIR}/include"
 	"${PROJECT_SOURCE_DIR}/../external/glm"
 	"${PROJECT_SOURCE_DIR}/../external/stb"
+	"${PROJECT_SOURCE_DIR}/../external/CLI11/include"
 	"${PROJECT_SOURCE_DIR}/../external/xatlas/source/xatlas"
 )
 

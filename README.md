@@ -6,7 +6,7 @@ Tools:
 
 - obj2mdl: converts a .obj file to the engine model format.
 - shader2embed: converts shaders files to embed in a C header file.
-- map2bmf(TODO): converts a .map valve format to a binary format of the engine.
+- map2bmf: converts a .map valve format to a binary format of the engine.
 
 Here are the specifications:
 
@@ -51,6 +51,9 @@ struct BrushData {
     uint32_t plane_start;
     uint32_t num_planes;
 
+    uint32_t index_start;
+    uint32_t num_indices;
+
     // AABB
     vec3f pos;
     vec3f size;
@@ -85,36 +88,3 @@ struct File {
     Data data;
 };
 ```
-
-Map format:
-Header:
-- magic:          `char[4]` (`nbmf` in ascii)
-- num_models:     `uint32_t`
-- num_vertices:   `uint32_t`
-- num_indices:    `uint32_t`
-- num_brushes:    `uint32_t`
-- num_planes:     `uint32_t`
-- num_textures:   `uint32_t`
-- lightmap_size:  `uint32_t`
-- entity_str_len: `uint32_t`
-
-Data:
-- models_offset:  `uint32_t[num_models]`
-- brushes_offset: `uint32_t[num_models]`
-- vertices:       `vertex[num_vertices]`
-- indices:        `uint32_t[num_indices]`
-- planes:         `vec4[num_planes]`
-- textures:       `char[64][num_textures]`
-- lightmap:       `byte[lightmap_size]` (embedded PNG)
-- entity_str:     `char[entity_str_len]`
-
-ModelDef:
-- brush_start:    `uint32_t`
-- 
-
-Vertex format:
-- position:      `vec3`
-- normal:        `vec3`
-- uv_diffuse:    `vec2`
-- uv_lightmap:   `vec2`
-- texture_index: `int32_t`

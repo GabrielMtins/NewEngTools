@@ -6,6 +6,7 @@
 #include <limits>
 #include <string.h>
 #include <iostream>
+#include <cstdio>
 
 #include <glm/gtc/matrix_inverse.hpp>
 
@@ -220,10 +221,19 @@ std::optional<float> Entity::getIntersection(const glm::vec3& pos, const glm::ve
 	return min;
 }
 
+bool Entity::shouldExport(void) const {
+	auto classname = getClassname();
+
+	if(classname == "light") return false;
+	if(classname == "sun") return false;
+
+	return true;
+}
+
 bool Entity::shouldAppear(void) const {
 	auto classname = getClassname();
 
-	if(classname.find("worldspawn") == 0) {
+	if(classname == "worldspawn") {
 		return true;
 	}
 
@@ -248,6 +258,30 @@ std::string_view Entity::getClassname(void) const {
 	return getValue("classname");
 }
 
+std::optional<glm::vec3> Entity::getValueVec3(std::string_view key) const {
+	return valueToVec3(std::string(getValue(key)));
+}
+
+std::optional<glm::vec3> Entity::valueToVec3(const std::string& value) {
+	glm::vec3 pos;
+
+	int args = sscanf(
+			value.c_str(),
+			"%f %f %f",
+			&pos.x,
+			&pos.y,
+			&pos.z
+			);
+
+	if(args != 3) return {};
+
+	return pos;
+}
+
+std::string Entity::vec3ToValue(const glm::vec3& vec) {
+	return std::to_string(vec.x) + " " + std::to_string(vec.y) + " " + std::to_string(vec.z);
+}
+
 std::optional<float> Map::getIntersection(const glm::vec3& pos, const glm::vec3& dir) const {
 	float min = -1.0f;
 
@@ -264,16 +298,44 @@ std::optional<float> Map::getIntersection(const glm::vec3& pos, const glm::vec3&
 	return min;
 }
 
-// TODO
 void Map::buildLights(void) {
-	lights.push_back({glm::vec3(64.0f, 64.0f, -96.0f), glm::vec3(1.0f, 0.0f, 0.0f), 256.0f});
-	/*
 	for(const auto& entity : entities) {
-		if(entity.getClassname() != "light") {
-			continue;
+		auto classname = entity.getClassname();
+
+		if(classname == "worldspawn") {
+			auto ambient = entity.getValueVec3("ambient");
+
+			if(ambient) {
+				sun.ambient = *ambient / 255.0f;
+			}
 		}
+		else if(classname == "sun") {
+			auto direction = entity.getValueVec3("direction");
+			auto color = entity.getValueVec3("color");
+
+			if(!(direction && color)) {
+				std::cerr << "Error parsing sun data.\n";
+				continue;
+			}
+			
+			sun.dir = glm::normalize(*direction);
+			sun.color = *color / 255.0f;
+		} else if(classname == "light") {
+			auto origin = entity.getValueVec3("origin");
+			auto color = entity.getValueVec3("color");
+
+			if(!(origin && color)) {
+				std::cerr << "Error parsing light data.\n";
+				continue;
+			}
+
+			Light& light = lights.emplace_back();
+			light.origin = QuakeToOpenGL(*origin);
+			light.color = (*color) / 255.0f;
+			light.distance = std::stof(std::string(entity.getValue("distance")));
+		}
+
 	}
-	*/
 }
 
 size_t Map::getTextureId(std::string_view texture_name) {
@@ -295,4 +357,8 @@ size_t Map::getTextureId(std::string_view texture_name) {
 	textures.push_back(str);
 
 	return textures.size() - 1;
+}
+
+glm::vec3 Map::QuakeToOpenGL(const glm::vec3& pos) {
+	return glm::vec3(pos.x, pos.z, -pos.y);
 }

@@ -1,15 +1,20 @@
 #ifndef APP_HPP
 #define APP_HPP
 
-#include "Parser.hpp"
 #include "Builder.hpp"
 
 class App {
 	public:
-		void run(int argc, char **argv);
+		int run(int argc, char **argv);
 	
 	private:
-		Parser parser;
+		Builder builder;
+		BuildConfig build_config;
+		std::string input_file;
+		std::string output_file = "a.nbmf";
+		bool no_lights = false;
+
+		int init(int argc, char **argv);
 };
 
 #endif
