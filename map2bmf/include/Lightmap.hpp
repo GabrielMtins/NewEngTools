@@ -14,10 +14,13 @@ class Lightmap {
 		std::vector<char> saveAsPNG(void);
 
 	private:
+		using Triangle = std::array<WorldVertex, 3>;
+
 		struct Color {
 			uint8_t r = 0, g = 0, b = 0, a = 0;
 		};
-		using Triangle = std::array<WorldVertex, 3>;
+
+		using DrawCommand = std::pair<size_t, Color>;
 
 		size_t width = 0, height = 0;
 
@@ -30,11 +33,12 @@ class Lightmap {
 		glm::vec3 getSunContribution(const Map& map, const WorldVertex& vertex);
 		glm::vec3 getLightContribution(const Map& map, const WorldVertex& vertex, const Map::Light& light);
 
+		bool inBounds(int x, int y) const;
 		void setPixel(int x, int y, const Color& color);
 		Color getPixel(int x, int y) const;
 
 		void expandBorders(void);
-		void tryCopyNeighbours(Lightmap& new_lightmap, int x, int y);
+		std::optional<Color> tryCopyNeighbours(int x, int y);
 
 		static void writeFuncStbi(void *context, void *data, int size);
 };

@@ -205,34 +205,46 @@ glm::vec3 Lightmap::getLightContribution(const Map& map, const WorldVertex& vert
 	return light.color * light_dot * intensity;
 }
 
+bool Lightmap::inBounds(int x, int y) const {
+	if(x < 0 || y < 0 || x >= (int) width || y >= (int) height) return false;
+
+	return true;
+}
+
 void Lightmap::setPixel(int x, int y, const Color& color) {
-	if(x < 0 || y < 0 || x >= (int) width || y >= (int) height) return;
+	if(!inBounds(x, y)) return;
 
 	pixels[x + y * width] = color;
 }
 
 Lightmap::Color Lightmap::getPixel(int x, int y) const {
-	if(x < 0 || y < 0 || x >= (int) width || y >= (int) height) return Color();
+	if(!inBounds(x, y)) return Color();
 
 	return pixels[x + y * width];
 }
 
 void Lightmap::expandBorders(void) {
-	Lightmap new_lightmap = *this;
+	std::vector<DrawCommand> commands;
 
 	for(size_t j = 0; j < height; j++) {
 		for(size_t i = 0; i < width; i++) {
-			tryCopyNeighbours(new_lightmap, i, j);
+			auto color = tryCopyNeighbours(i, j);
+
+			if(!color) continue;
+
+			commands.push_back(std::make_pair(i + j * width, *color));
 		}
 	}
 
-	*this = new_lightmap;
+	for(const auto& [pixel, color] : commands) {
+		pixels[pixel] = color;
+	}
 }
 
-void Lightmap::tryCopyNeighbours(Lightmap& new_lightmap, int x, int y) {
+std::optional<Lightmap::Color> Lightmap::tryCopyNeighbours(int x, int y) {
 	Color color = getPixel(x, y);
 
-	if(color.a != 0) return;
+	if(color.a != 0) return {};
 
 	constexpr std::array<std::pair<int, int>, 4> neighbours = {{
 		{-1, 0},
@@ -245,10 +257,11 @@ void Lightmap::tryCopyNeighbours(Lightmap& new_lightmap, int x, int y) {
 		Color neighbour_color = getPixel(x + dx, y + dy);
 
 		if(neighbour_color.a != 0) {
-			new_lightmap.setPixel(x, y, neighbour_color);
-			break;
+			return neighbour_color;
 		}
 	}
+
+	return {};
 }
 
 void Lightmap::writeFuncStbi(void *context, void *data, int size) {

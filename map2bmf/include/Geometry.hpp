@@ -79,9 +79,9 @@ struct Map {
 	using TextureString = std::array<char, 64>;
 
 	struct {
-		glm::vec3 dir = -glm::normalize(glm::vec3(1.0f, 2.0f, 1.0f));
-		glm::vec3 ambient = glm::vec3(0.2f);
-		glm::vec3 color = glm::vec3(0.2f);
+		glm::vec3 dir = glm::vec3(0.0f);
+		glm::vec3 ambient = glm::vec3(0.0f);
+		glm::vec3 color = glm::vec3(0.0f);
 	} sun;
 
 	std::vector<Entity> entities;
