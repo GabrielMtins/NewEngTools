@@ -30,7 +30,6 @@ void Builder::build(void) {
 		entity.model_index = model_data.size();
 		buildEntityModel(entity);
 	}
-
 }		
 
 bool Builder::computeLight(const std::string& filename) {
@@ -102,6 +101,7 @@ bool Builder::exportMap(std::filesystem::path path) {
 void Builder::applyBuildConfigToEntity(Entity& entity, const BuildConfig& config) {
 	for(auto& member : entity.members) {
 		if(member.first == "color") continue;
+		if(member.first == "ambient") continue;
 
 		if(auto point = Entity::valueToVec3(member.second)) {
 			member.second = Entity::vec3ToValue(Map::QuakeToOpenGL(*point) / config.world_scale);
