@@ -34,6 +34,10 @@ void Lightmap::setSize(size_t width, size_t height) {
 }
 
 void Lightmap::render(const Map& map, const WorldModel& world) {
+	const int aa_scale = 2;
+
+	setSize(width * aa_scale, height * aa_scale);
+
 	for(size_t i = 0; i < world.indices.size(); i += 3) {
 		renderTriangle(
 				map,
@@ -45,7 +49,8 @@ void Lightmap::render(const Map& map, const WorldModel& world) {
 				);
 	}
 
-	expandBorders();
+	*this = applyAA(aa_scale);
+
 	expandBorders();
 }
 
@@ -69,11 +74,37 @@ std::vector<char> Lightmap::saveAsPNG(void) {
 	return img;
 }
 
+Lightmap Lightmap::applyAA(int scale) const {
+	Lightmap other(width / scale, height / scale);
+
+	for(size_t j = 0; j < other.height; j++) {
+		for(size_t i = 0; i < other.width; i++) {
+			int count = 0;
+			glm::vec4 color = glm::vec4(0.0f);
+
+			for(int k = 0; k < scale * scale; k++) {
+				glm::vec4 current = getNormPixel(i * scale + k % scale, j * scale + k / scale);
+
+				if(current.a < 0.1f) continue;
+				
+				color += current;
+				count++;
+			}
+
+			if(count == 0) continue;
+
+			color /= count;
+
+			other.setNormPixel(i, j, color);
+		}
+	}
+
+	return other;
+}
+
 void Lightmap::transformTriangleCoords(Triangle& triangle) {
 	for(auto& p : triangle) {
-		//p.lightmap_uv.y = 1.0f - p.lightmap_uv.y;
 		p.lightmap_uv *= glm::vec2(width, height);
-		//p.lightmap_uv = glm::floor(p.lightmap_uv);
 	}
 }
 
@@ -237,6 +268,30 @@ Lightmap::Color Lightmap::getPixel(int x, int y) const {
 	if(!inBounds(x, y)) return Color();
 
 	return pixels[x + y * width];
+}
+
+void Lightmap::setNormPixel(int x, int y, const glm::vec4& color) {
+	glm::vec4 transformed = glm::max(glm::min(color, glm::vec4(1.0f)), glm::vec4(0.0f)) * 255.0f;
+
+	Color pixel_color = {
+		uint8_t(transformed.r),
+		uint8_t(transformed.g),
+		uint8_t(transformed.b),
+		uint8_t(transformed.a),
+	};
+
+	setPixel(x, y, pixel_color);
+}
+
+glm::vec4 Lightmap::getNormPixel(int x, int y) const {
+	Color color = getPixel(x, y);
+
+	return glm::vec4(
+			(float) color.r / 255,
+			(float) color.g / 255,
+			(float) color.b / 255,
+			(float) color.a / 255
+			);
 }
 
 void Lightmap::expandBorders(void) {

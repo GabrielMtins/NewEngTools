@@ -26,6 +26,8 @@ class Lightmap {
 
 		std::vector<Color> pixels;
 
+		Lightmap applyAA(int scale = 2) const;
+
 		void transformTriangleCoords(Triangle& triangle);
 		void renderTriangle(const Map& map, Triangle triangle);
 		void computePixel(const Map& map, const WorldVertex& vertex);
@@ -36,6 +38,9 @@ class Lightmap {
 		bool inBounds(int x, int y) const;
 		void setPixel(int x, int y, const Color& color);
 		Color getPixel(int x, int y) const;
+
+		void setNormPixel(int x, int y, const glm::vec4& color);
+		glm::vec4 getNormPixel(int x, int y) const;
 
 		void expandBorders(void);
 		std::optional<Color> tryCopyNeighbours(int x, int y);
