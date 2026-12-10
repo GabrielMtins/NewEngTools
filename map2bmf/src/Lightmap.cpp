@@ -83,51 +83,66 @@ void Lightmap::renderTriangle(const Map& map, Triangle triangle) {
 
 	int d1, d2, dt;
 
-	int start_y = triangle[0].lightmap_uv.y;
 	d1 = triangle[1].lightmap_uv.y - triangle[0].lightmap_uv.y;
 	d2 = triangle[2].lightmap_uv.y - triangle[1].lightmap_uv.y;
-	dt = triangle[2].lightmap_uv.y - triangle[0].lightmap_uv.y;
+	dt = d1 + d2;
+
+	if(dt == 0) return;
+
+	WorldVertex left = triangle[0], right = triangle[0];
+
+	WorldVertex dleft = (triangle[1] - triangle[0]) / d1;
+	WorldVertex dright = (triangle[2] - triangle[0]) / dt;
 
 	for(int j = 0; j < d1; j++) {
-		WorldVertex left = triangle[0].lerp(triangle[1], (float) j / d1);
-		WorldVertex right = triangle[0].lerp(triangle[2], (float) j / dt);
+		WorldVertex cleft = left, cright = right;
 
-		if(left.lightmap_uv.x > right.lightmap_uv.x) {
-			std::swap(left, right);
+		cleft.lightmap_uv = glm::floor(cleft.lightmap_uv);
+		cright.lightmap_uv = glm::floor(cright.lightmap_uv);
+
+		if(cleft.lightmap_uv.x > cright.lightmap_uv.x) {
+			std::swap(cleft, cright);
 		}
 
-		left.lightmap_uv = glm::floor(left.lightmap_uv);
-		right.lightmap_uv = glm::floor(right.lightmap_uv);
+		int dx = (cright.lightmap_uv - cleft.lightmap_uv).x;
 
-		int dx = (right.lightmap_uv.x - left.lightmap_uv.x) + 1;
+		WorldVertex dleftright = (cright - cleft) / dx;
 
-		for(int i = 0; i <= dx; i++) {
-			WorldVertex interp = left.lerp(right, (float) i / dx);
-			interp.lightmap_uv.y = start_y + j;
+		for(int i = 0; i < dx; i++) {
+			computePixel(map, cleft);
 
-			computePixel(map, interp);
+			cleft = cleft + dleftright;
 		}
+
+		left = left + dleft;
+		right = right + dright;
 	}
 
-	for(int j = d1; j <= d2; j++) {
-		WorldVertex left = triangle[1].lerp(triangle[2], (float) (j - d1) / d2);
-		WorldVertex right = triangle[0].lerp(triangle[2], (float) j / dt);
+	left = triangle[1];
+	dleft = (triangle[2] - triangle[1]) / d2;
 
-		if(left.lightmap_uv.x > right.lightmap_uv.x) {
-			std::swap(left, right);
+	for(int j = 0; j < d2; j++) {
+		WorldVertex cleft = left, cright = right;
+
+		cleft.lightmap_uv = glm::floor(cleft.lightmap_uv);
+		cright.lightmap_uv = glm::floor(cright.lightmap_uv);
+
+		if(cleft.lightmap_uv.x > cright.lightmap_uv.x) {
+			std::swap(cleft, cright);
 		}
 
-		left.lightmap_uv = glm::floor(left.lightmap_uv);
-		right.lightmap_uv = glm::floor(right.lightmap_uv);
+		int dx = (cright.lightmap_uv - cleft.lightmap_uv).x;
 
-		int dx = (right.lightmap_uv.x - left.lightmap_uv.x) + 1;
+		WorldVertex dleftright = (cright - cleft) / dx;
 
-		for(int i = 0; i <= dx; i++) {
-			WorldVertex interp = left.lerp(right, (float) i / dx);
-			interp.lightmap_uv.y = start_y + j;
+		for(int i = 0; i < dx; i++) {
+			computePixel(map, cleft);
 
-			computePixel(map, interp);
+			cleft = cleft + dleftright;
 		}
+
+		left = left + dleft;
+		right = right + dright;
 	}
 }
 

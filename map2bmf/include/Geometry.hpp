@@ -10,6 +10,28 @@
 
 using AABB = std::array<glm::vec3, 2>;
 
+#define WorldVertex_DefineOperatorOverload(op) \
+	WorldVertex operator op(const WorldVertex& other) const { \
+		return WorldVertex { \
+			position    op other.position, \
+			normal      op other.normal, \
+			diffuse_uv  op other.diffuse_uv, \
+			lightmap_uv op other.lightmap_uv, \
+			texture \
+		}; \
+	}
+
+#define WorldVertex_DefineOperatorOverloadFloat(op) \
+	WorldVertex operator op(float other) const { \
+		return WorldVertex { \
+			position    op other, \
+			normal      op other, \
+			diffuse_uv  op other, \
+			lightmap_uv op other, \
+			texture \
+		}; \
+	}
+
 struct WorldVertex {
 	glm::vec3 position;
 	glm::vec3 normal;
@@ -18,6 +40,16 @@ struct WorldVertex {
 	int32_t texture = 0;
 
 	WorldVertex lerp(const WorldVertex& to, float i) const;
+
+	WorldVertex_DefineOperatorOverload(+);
+	WorldVertex_DefineOperatorOverload(-);
+	WorldVertex_DefineOperatorOverload(*);
+	WorldVertex_DefineOperatorOverload(/);
+
+	WorldVertex_DefineOperatorOverloadFloat(+);
+	WorldVertex_DefineOperatorOverloadFloat(-);
+	WorldVertex_DefineOperatorOverloadFloat(*);
+	WorldVertex_DefineOperatorOverloadFloat(/);
 };
 
 struct WorldModel {
