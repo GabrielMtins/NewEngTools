@@ -28,6 +28,7 @@ class Builder {
 			uint32_t num_models = 0;
 			uint32_t num_brushes = 0;
 			uint32_t num_planes = 0;
+			uint32_t num_points = 0;
 			uint32_t num_vertices = 0;
 			uint32_t num_indices = 0;
 			uint32_t lightmap_size = 0;
@@ -46,6 +47,9 @@ class Builder {
 			uint32_t plane_start;
 			uint32_t num_planes;
 
+			uint32_t point_start;
+			uint32_t num_points;
+
 			uint32_t index_start;
 			uint32_t num_indices;
 
@@ -55,6 +59,7 @@ class Builder {
 		std::vector<ModelData> model_data;
 		std::vector<BrushData> brush_data;
 		std::vector<glm::vec4> planes;
+		std::vector<glm::vec3> points;
 		std::vector<char> lightmap_img;
 
 		static void applyBuildConfigToEntity(Entity& entity, const BuildConfig& config);
@@ -63,6 +68,7 @@ class Builder {
 		std::pair<size_t, size_t> buildLightmapUV(void);
 		void buildEntityModel(const Entity& entity);
 		void buildBrush(const Brush& brush);
+		void buildBrushPoints(const Brush& brush);
 		void buildBrushFace(const Brush& brush, size_t face_index);
 };
 

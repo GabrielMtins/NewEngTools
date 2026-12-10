@@ -51,6 +51,9 @@ struct BrushData {
     uint32_t plane_start;
     uint32_t num_planes;
 
+    uint32_t point_start;
+    uint32_t num_points;
+
     uint32_t index_start;
     uint32_t num_indices;
 
@@ -64,6 +67,7 @@ struct Header {
     uint32_t num_models;
     uint32_t num_brushes;
     uint32_t num_planes;
+    uint32_t num_points;
     uint32_t num_vertices;
     uint32_t num_indices;
     uint32_t lightmap_size;
@@ -75,6 +79,7 @@ struct Data {
     ModelData model_data[num_models];
     BrushData brush_data[num_brushes];
     vec4f planes[num_planes]; // a*x + b*y + c*z = d, with (a, b, c) = the normal
+    vec3f points[num_points];
     VertexData vertices[num_vertices];
     uint32_t indices[num_indices];
     uint8_t lightmap[lightmap_size]; // embedded png

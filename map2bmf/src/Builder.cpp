@@ -58,6 +58,19 @@ void Builder::applyBuildConfig(const BuildConfig& config) {
 		vertex.position /= config.world_scale;
 	}
 
+	for(auto& brush : brush_data) {
+		brush.aabb[0] /= config.world_scale;
+		brush.aabb[1] /= config.world_scale;
+	}
+
+	for(auto& plane : planes) {
+		plane.w /= config.world_scale;
+	}
+
+	for(auto& point : points) {
+		point /= config.world_scale;
+	}
+
 	for(auto& entity : map.entities) {
 		applyBuildConfigToEntity(entity, config);
 	}
@@ -76,6 +89,7 @@ bool Builder::exportMap(std::filesystem::path path) {
 	header.num_models = model_data.size();
 	header.num_brushes = brush_data.size();
 	header.num_planes = planes.size();
+	header.num_points = points.size();
 	header.num_vertices = model.vertices.size();
 	header.num_indices = model.indices.size();
 	header.num_textures = map.textures.size();
@@ -89,6 +103,7 @@ bool Builder::exportMap(std::filesystem::path path) {
 	file_write_vector(model_data);
 	file_write_vector(brush_data);
 	file_write_vector(planes);
+	file_write_vector(points);
 	file_write_vector(model.vertices);
 	file_write_vector(model.indices);
 	file_write_vector(lightmap_img);
@@ -223,6 +238,7 @@ void Builder::buildBrush(const Brush& brush) {
 	data.plane_start = planes.size();
 	data.num_planes = brush.faces.size();
 	data.index_start = model.indices.size();
+	data.point_start = points.size();
 
 	data.aabb = brush.getAABB();
 
@@ -230,13 +246,26 @@ void Builder::buildBrush(const Brush& brush) {
 		buildBrushFace(brush, i);
 	}
 
-	data.num_planes = model.indices.size() - data.index_start;
+	buildBrushPoints(brush);
+
+	data.num_indices = model.indices.size() - data.index_start;
+	data.num_points = points.size() - data.point_start;
+}
+
+void Builder::buildBrushPoints(const Brush& brush) {
+	auto brush_points = brush.getBrushPoints();
+
+	points.insert(points.end(), brush_points.begin(), brush_points.end());
+
+	for(const auto& point : brush_points) {
+		std::cout << point.x << ' ' << point.y << ' ' << point.z << '\n';
+	}
 }
 
 void Builder::buildBrushFace(const Brush& brush, size_t face_index) {
 	size_t old_size = model.vertices.size();
 
-	auto fv = brush.getFacePoints(face_index);
+	auto fv = brush.getFaceVertices(face_index);
 
 	if(fv.size() < 3) return;
 

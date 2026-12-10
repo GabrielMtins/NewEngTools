@@ -38,7 +38,8 @@ class Brush {
 		std::vector<Face> faces;
 
 		bool isPointInsideBrush(const glm::vec3& pos) const;
-		std::vector<WorldVertex> getFacePoints(size_t face_index) const;
+		std::vector<glm::vec3> getBrushPoints(void) const;
+		std::vector<WorldVertex> getFaceVertices(size_t face_index) const;
 		AABB getAABB(void) const;
 		std::optional<float> getIntersection(const glm::vec3& pos, const glm::vec3& dir) const;
 
@@ -48,6 +49,7 @@ class Brush {
 		std::vector<glm::vec3> getFaceRawPoints(size_t face_index) const;
 		void orderPoints(std::vector<glm::vec3>& points, size_t face_index) const;
 		std::optional<glm::vec3> getFaceIntersection(std::array<size_t, 3> face_indices) const;
+		bool isPointInsideBrush(const glm::vec3& point, const std::array<size_t, 3>& face_indices) const;
 };
 
 struct Entity {

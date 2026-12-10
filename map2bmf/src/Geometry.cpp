@@ -37,7 +37,28 @@ bool Brush::isPointInsideBrush(const glm::vec3& pos) const {
 	return true;
 }
 
-std::vector<WorldVertex> Brush::getFacePoints(size_t face_index) const {
+std::vector<glm::vec3> Brush::getBrushPoints(void) const {
+	std::vector<glm::vec3> points;
+	size_t n = faces.size();
+
+	assert(n >= 3);
+
+	for(size_t i = 0; i < n - 2; i++) {
+		for(size_t j = i + 1; j < n - 1; j++) {
+			for(size_t k = j + 1; k < n; k++) {
+				auto new_point = getFaceIntersection({{i, j, k}});
+
+				if(!new_point) continue;
+
+				points.push_back(*new_point);
+			}
+		}
+	}
+	
+	return points;
+}
+
+std::vector<WorldVertex> Brush::getFaceVertices(size_t face_index) const {
 	auto points = getFaceRawPoints(face_index);
 	orderPoints(points, face_index);
 
@@ -196,23 +217,25 @@ std::optional<glm::vec3> Brush::getFaceIntersection(std::array<size_t, 3> face_i
 
 	glm::vec3 point = glm::inverse(glm::transpose(m)) * r;
 
+	if(!isPointInsideBrush(point, face_indices)) {
+		return {};
+	}
+
+	return point;
+}
+
+bool Brush::isPointInsideBrush(const glm::vec3& point, const std::array<size_t, 3>& face_indices) const {
 	for(size_t i = 0; i < faces.size(); i++) {
 		if(i == face_indices[0]) continue;
 		if(i == face_indices[1]) continue;
 		if(i == face_indices[2]) continue;
 
 		if(glm::dot(glm::vec4(point, -1.0f), faces[i].plane) > 1e-6f) {
-			return {};
+			return false;
 		}
 	}
 
-	/*
-	if(!isPointInsideBrush(point)) {
-		return {};
-	}
-	*/
-
-	return point;
+	return true;
 }
 
 std::optional<float> Entity::getIntersection(const glm::vec3& pos, const glm::vec3& dir) const {
