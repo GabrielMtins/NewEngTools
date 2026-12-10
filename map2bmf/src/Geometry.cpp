@@ -337,24 +337,19 @@ void Map::buildLights(void) {
 	for(const auto& entity : entities) {
 		auto classname = entity.getClassname();
 
-		if(classname == "worldspawn") {
-			auto ambient = entity.getValueVec3("ambient");
-
-			if(ambient) {
-				sun.ambient = *ambient / 255.0f;
-			}
-		}
-		else if(classname == "sun") {
+		if(classname == "sun") {
 			auto direction = entity.getValueVec3("direction");
 			auto color = entity.getValueVec3("color");
+			auto ambient = entity.getValueVec3("ambient");
 
-			if(!(direction && color)) {
+			if(!(direction && color && ambient)) {
 				std::cerr << "Error parsing sun data.\n";
 				continue;
 			}
 			
-			sun.dir = glm::normalize(*direction);
+			sun.dir = glm::normalize(QuakeToOpenGL(*direction));
 			sun.color = *color / 255.0f;
+			sun.ambient = *ambient / 255.0f;
 		} else if(classname == "light") {
 			auto origin = entity.getValueVec3("origin");
 			auto color = entity.getValueVec3("color");

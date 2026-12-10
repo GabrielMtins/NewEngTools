@@ -256,10 +256,6 @@ void Builder::buildBrushPoints(const Brush& brush) {
 	auto brush_points = brush.getBrushPoints();
 
 	points.insert(points.end(), brush_points.begin(), brush_points.end());
-
-	for(const auto& point : brush_points) {
-		std::cout << point.x << ' ' << point.y << ' ' << point.z << '\n';
-	}
 }
 
 void Builder::buildBrushFace(const Brush& brush, size_t face_index) {

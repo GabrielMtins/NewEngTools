@@ -46,6 +46,7 @@ void Lightmap::render(const Map& map, const WorldModel& world) {
 	}
 
 	expandBorders();
+	expandBorders();
 }
 
 void Lightmap::saveAsPNG(const char *filename) {
@@ -200,7 +201,7 @@ glm::vec3 Lightmap::getLightContribution(const Map& map, const WorldVertex& vert
 		return {};
 	}
 
-	float intensity = 1.0f - (distance * distance) / (light.distance * light.distance);
+	float intensity = 0.1f * light.distance * light.distance / (distance * distance);
 
 	return light.color * light_dot * intensity;
 }
